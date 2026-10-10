@@ -17,6 +17,10 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build
           ctest --test-dir build --output-on-failure
+      - name: Fetch the annotated tag
+        # actions/checkout fetches tags as lightweight refs, which drops the
+        # tag message that --notes-from-tag reads.
+        run: git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
       - name: Create release with the single header attached
         run: |
           gh release create "$GITHUB_REF_NAME" include/pattern_scan.hpp \
