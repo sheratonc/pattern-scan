@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/td185721/pattern-scan/actions/workflows/ci.yml"><img src="https://github.com/td185721/pattern-scan/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/td185721/pattern-scan/releases/latest"><img src="https://img.shields.io/github/v/release/td185721/pattern-scan?color=7ee787" alt="Latest release"></a>
+  <a href="https://github.com/sheranton/pattern-scan/actions/workflows/ci.yml"><img src="https://github.com/sheranton/pattern-scan/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sheranton/pattern-scan/releases/latest"><img src="https://img.shields.io/github/v/release/sheranton/pattern-scan?color=7ee787" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" alt="C++17">
   <img src="https://img.shields.io/badge/header--only-single%20file-30363d" alt="Header-only">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <sub><b>Toolkit:</b> <a href="https://github.com/td185721/pe-walker">pe-walker</a> · <a href="https://github.com/td185721/pe-diff">pe-diff</a> · <a href="https://github.com/td185721/rtti-dump">rtti-dump</a> · <a href="https://github.com/td185721/vtable-dump">vtable-dump</a> · <b>pattern-scan</b> · <a href="https://github.com/td185721/unwind-map">unwind-map</a></sub>
+  <sub><b>Toolkit:</b> <a href="https://github.com/sheranton/pe-walker">pe-walker</a> · <a href="https://github.com/sheranton/pe-diff">pe-diff</a> · <a href="https://github.com/sheranton/rtti-dump">rtti-dump</a> · <a href="https://github.com/sheranton/vtable-dump">vtable-dump</a> · <b>pattern-scan</b> · <a href="https://github.com/sheranton/unwind-map">unwind-map</a></sub>
 </p>
 
 `pattern-scan` is a single-header C++17 library for IDA-style byte signature scanning. You write a pattern like `48 8B ?? E8 ?? ?? ?? ?? 85 C0`, with `??` for the bytes that change between builds (addresses, offsets, immediates), parse it once, and search any byte range for the first match or every match. It has no dependencies and no OS-specific code.
@@ -68,12 +68,12 @@ Exit status is `0` if anything matched, `1` if nothing did, and `2` for an inval
 
 ## Install
 
-It is one header. Copy [`include/pattern_scan.hpp`](include/pattern_scan.hpp) into your project, download it, or a prebuilt `patscan`, from the [latest release](https://github.com/td185721/pattern-scan/releases/latest), or use CMake:
+It is one header. Copy [`include/pattern_scan.hpp`](include/pattern_scan.hpp) into your project, download it, or a prebuilt `patscan`, from the [latest release](https://github.com/sheranton/pattern-scan/releases/latest), or use CMake:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(pattern_scan
-    GIT_REPOSITORY https://github.com/td185721/pattern-scan.git
+    GIT_REPOSITORY https://github.com/sheranton/pattern-scan.git
     GIT_TAG        v1.0.0)
 FetchContent_MakeAvailable(pattern_scan)
 
