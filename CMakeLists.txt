@@ -10,11 +10,24 @@ target_include_directories(pattern_scan INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
-add_executable(demo examples/demo.cpp)
-target_link_libraries(demo PRIVATE pattern_scan)
+# Examples, tests and the benchmark are only built when this is the top-level
+# project, not when it is consumed with add_subdirectory().
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    add_executable(demo examples/demo.cpp)
+    add_executable(test_pattern_scan tests/test_pattern_scan.cpp)
+    add_executable(bench bench/bench.cpp)
 
-if(MSVC)
-    target_compile_options(demo PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(demo PRIVATE -Wall -Wextra -Wpedantic)
+    foreach(target demo test_pattern_scan bench)
+        target_link_libraries(${target} PRIVATE pattern_scan)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endforeach()
+
+    enable_testing()
+    add_test(NAME unit COMMAND test_pattern_scan)
+    add_test(NAME demo COMMAND demo)
+    set_tests_properties(demo PROPERTIES PASS_REGULAR_EXPRESSION "match at offset 0x2")
 endif()
