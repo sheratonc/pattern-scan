@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="t d">
+  <title id="t">How patscan::find searches</title>
+  <desc id="d">An animated walk-through: memchr finds candidates, a second-byte filter rejects one, a full compare rejects another, and the third matches.</desc>
+  <style>
+    text { font-family: ui-monospace, 'JetBrains Mono', 'Cascadia Code', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace; }
+    .flow { fill: none; stroke-dasharray: 2 10; stroke-linecap: round; animation: flow 1.3s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    .fade { opacity: 0; animation: fade 0.6s ease-out forwards; }
+    @keyframes fade { to { opacity: 1; } }
+    @keyframes cursor { 0.00% { transform: translateX(0px); } 7.14% { transform: translateX(114px); } 17.14% { transform: translateX(114px); } 24.29% { transform: translateX(342px); } 41.43% { transform: translateX(342px); } 50.00% { transform: translateX(684px); } 89.29% { transform: translateX(684px); } 95.71% { transform: translateX(684px); } 100.00% { transform: translateX(0px); } }
+    .cursor { animation: cursor 14.0s linear infinite; }
+    @keyframes s1 { 0%, 7.07% { opacity: 0; } 8.21%, 17.14% { opacity: 1; } 18.21%, 100% { opacity: 0; } }
+    .s1 { animation: s1 14.0s linear infinite; }
+    @keyframes s2 { 0%, 24.21% { opacity: 0; } 25.36%, 41.43% { opacity: 1; } 42.50%, 100% { opacity: 0; } }
+    .s2 { animation: s2 14.0s linear infinite; }
+    @keyframes s3 { 0%, 49.93% { opacity: 0; } 51.07%, 95.71% { opacity: 1; } 96.79%, 100% { opacity: 0; } }
+    .s3 { animation: s3 14.0s linear infinite; }
+    @keyframes o2 { 0%, 25.64% { opacity: 0; } 26.79%, 41.43% { opacity: 1; } 42.50%, 100% { opacity: 0; } }
+    .o2 { animation: o2 14.0s linear infinite; }
+    @keyframes o3 { 0%, 51.36% { opacity: 0; } 52.50%, 95.71% { opacity: 1; } 96.79%, 100% { opacity: 0; } }
+    .o3 { animation: o3 14.0s linear infinite; }
+    @keyframes c4 { 0%, 8.50% { opacity: 0; } 9.64%, 17.14% { opacity: 1; } 18.21%, 100% { opacity: 0; } }
+    .c4 { animation: c4 14.0s linear infinite; }
+    .s1, .s2, .o2, .c4 { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) { .cursor { transform: translateX(684px); } .s3, .o3 { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } .fade { animation: none; opacity: 1; } .anim { animation: none !important; } }
+  </style>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#1c2128"/></pattern>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#30363d" stroke-width="2"/></pattern>
+    <linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#7ee787"/><stop offset="0.6" stop-color="#7ee787" stop-opacity="0.35"/><stop offset="1" stop-color="#7ee787" stop-opacity="0"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker>
+    <clipPath id="card"><rect width="1200" height="400" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="400" fill="#0d1117"/>
+    <rect width="1200" height="400" fill="url(#dots)"/>
+    <rect width="1200" height="3" fill="url(#edge)"/>
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="15.5" fill="none" stroke="#30363d" stroke-width="1.5"/>
+  <text x="40" y="48" font-size="13" letter-spacing="2" fill="#7ee787">HOW patscan::find SEARCHES</text>
+  <text x="40" y="76" font-size="13" fill="#8b949e" text-anchor="start" xml:space="preserve">memchr jumps to the next 0x48 (the first concrete byte), one compare checks 8B, and only then is the whole</text>
+  <text x="40" y="96" font-size="13" fill="#8b949e" text-anchor="start" xml:space="preserve">signature compared. Illustrative 28-byte buffer.</text>
+  <text x="40" y="140" font-size="12" fill="#6e7681" text-anchor="start" xml:space="preserve">data</text>
+  <rect x="70" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="87.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="87.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">0</text>
+  <rect x="108" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="125.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="125.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">1</text>
+  <rect x="146" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="163.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">C3</text>
+  <text x="163.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">2</text>
+  <rect x="184" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="201.0" y="168" font-size="13" fill="#e3b341" text-anchor="middle" xml:space="preserve">48</text>
+  <text x="201.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">3</text>
+  <rect x="222" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="239.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">31</text>
+  <text x="239.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">4</text>
+  <rect x="260" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="277.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">C0</text>
+  <text x="277.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">5</text>
+  <rect x="298" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="315.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="315.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">6</text>
+  <rect x="336" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="353.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">CC</text>
+  <text x="353.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">7</text>
+  <rect x="374" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="391.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">CC</text>
+  <text x="391.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">8</text>
+  <rect x="412" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="429.0" y="168" font-size="13" fill="#e3b341" text-anchor="middle" xml:space="preserve">48</text>
+  <text x="429.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">9</text>
+  <rect x="450" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="467.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">8B</text>
+  <text x="467.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">A</text>
+  <rect x="488" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="505.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">05</text>
+  <text x="505.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">B</text>
+  <rect x="526" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="543.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="543.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">C</text>
+  <rect x="564" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="581.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="581.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">D</text>
+  <rect x="602" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="619.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="619.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">E</text>
+  <rect x="640" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="657.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">90</text>
+  <text x="657.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">F</text>
+  <rect x="678" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="695.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">85</text>
+  <text x="695.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">10</text>
+  <rect x="716" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="733.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">C0</text>
+  <text x="733.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">11</text>
+  <rect x="754" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="771.0" y="168" font-size="13" fill="#e3b341" text-anchor="middle" xml:space="preserve">48</text>
+  <text x="771.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">12</text>
+  <rect x="792" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="809.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">8B</text>
+  <text x="809.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">13</text>
+  <rect x="830" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="847.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">C4</text>
+  <text x="847.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">14</text>
+  <rect x="868" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="885.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">E8</text>
+  <text x="885.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">15</text>
+  <rect x="906" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="923.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">12</text>
+  <text x="923.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">16</text>
+  <rect x="944" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="961.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">34</text>
+  <text x="961.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">17</text>
+  <rect x="982" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="999.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">56</text>
+  <text x="999.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">18</text>
+  <rect x="1020" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="1037.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">78</text>
+  <text x="1037.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">19</text>
+  <rect x="1058" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="1075.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">85</text>
+  <text x="1075.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">1A</text>
+  <rect x="1096" y="148" width="34" height="30" rx="4" fill="#161b22" stroke="#30363d"/>
+  <text x="1113.0" y="168" font-size="13" fill="#c9d1d9" text-anchor="middle" xml:space="preserve">C0</text>
+  <text x="1113.0" y="192" font-size="9" fill="#6e7681" text-anchor="middle" xml:space="preserve">1B</text>
+  <rect class="c4 anim" x="222" y="148" width="34" height="30" rx="4" fill="#ff7b72" fill-opacity="0.35" stroke="#ff7b72"/>
+  <g class="o2 anim">
+    <rect x="412" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="429.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">48</text>
+    <rect x="450" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="467.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">8B</text>
+    <rect x="488" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="505.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="526" y="204" width="34" height="28" rx="4" fill="#ff7b72" fill-opacity="0.22" stroke="#ff7b72"/>
+    <text x="543.0" y="223" font-size="13" fill="#ff7b72" text-anchor="middle">E8</text>
+    <rect x="564" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="581.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="602" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="619.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="640" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="657.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="678" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="695.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="716" y="204" width="34" height="28" rx="4" fill="#161b22" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="733.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">85</text>
+    <rect x="754" y="204" width="34" height="28" rx="4" fill="#161b22" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="771.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">C0</text>
+  </g>
+  <g class="o3 anim">
+    <rect x="754" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="771.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">48</text>
+    <rect x="792" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="809.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">8B</text>
+    <rect x="830" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="847.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="868" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="885.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">E8</text>
+    <rect x="906" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="923.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="944" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="961.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="982" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="999.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="1020" y="204" width="34" height="28" rx="4" fill="#21262d" fill-opacity="0.22" stroke="#6e7681"/>
+    <text x="1037.0" y="223" font-size="13" fill="#6e7681" text-anchor="middle">??</text>
+    <rect x="1058" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="1075.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">85</text>
+    <rect x="1096" y="204" width="34" height="28" rx="4" fill="#7ee787" fill-opacity="0.22" stroke="#7ee787"/>
+    <text x="1113.0" y="223" font-size="13" fill="#7ee787" text-anchor="middle">C0</text>
+  </g>
+  <text x="40" y="223" font-size="12" fill="#6e7681" text-anchor="start" xml:space="preserve">sig</text>
+  <rect class="cursor anim" x="69" y="145" width="36" height="36" rx="5" fill="none" stroke="#ffa657" stroke-width="2.5"/>
+  <g class="s1 anim"><text x="40" y="290" font-size="14" fill="#ff7b72" text-anchor="start" xml:space="preserve">memchr → 0x48 at 0x3.  Second byte is 0x31, not 8B: rejected with one compare.</text></g>
+  <g class="s2 anim"><text x="40" y="290" font-size="14" fill="#ff7b72" text-anchor="start" xml:space="preserve">memchr → 0x48 at 0x9.  8B matches, so compare the rest: E8 ≠ 0x90 at 0xC. Rejected.</text></g>
+  <g class="s3 anim"><text x="40" y="290" font-size="14" fill="#7ee787" text-anchor="start" xml:space="preserve">memchr → 0x48 at 0x12.  Every concrete byte matches: match at offset 0x12.</text></g>
+  <text x="40" y="340" font-size="12" fill="#8b949e" text-anchor="start" xml:space="preserve">memchr is vectorized in every C library, so the bytes between candidates are skipped at memory speed;</text>
+  <text x="40" y="358" font-size="12" fill="#8b949e" text-anchor="start" xml:space="preserve">that is where the 11× comes from. If 0x48 is everywhere, the inline probe and the 8B filter keep it faster than before.</text>
+</svg>

@@ -16,10 +16,15 @@
 
 `pattern-scan` is a single-header C++17 library for IDA-style byte signature scanning. You write a pattern like `48 8B ?? E8 ?? ?? ?? ?? 85 C0`, with `??` for the bytes that change between builds (addresses, offsets, immediates), parse it once, and search any byte range for the first match or every match. It has no dependencies and no OS-specific code.
 
+<p align="center">
+  <img src="docs/demo.svg" width="656" alt="Animated terminal demo: patscan finds a signature in a file with matched bytes highlighted, then the benchmark runs">
+</p>
+
 ## Highlights
 
 - **Fast:** candidates are found with `memchr` on the first concrete byte, filtered by a second byte, and only then fully compared. That is about 11× faster than a byte-by-byte scan on typical data, and faster even when the first byte occurs everywhere ([numbers below](#performance)).
 - **Correct by construction:** a randomized test compares every result with the obvious reference scanner over 3,000 generated inputs, including overlapping matches, leading wildcards and all-wildcard patterns.
+- **`patscan` command-line tool:** search files for a signature from the shell, with matched bytes highlighted. Prebuilt for Windows, Linux and macOS.
 - **Drop-in:** one header, plain C++17, with a CMake target or copy-paste.
 - **Strict parser:** malformed patterns throw `std::invalid_argument` instead of silently matching something else.
 
@@ -39,9 +44,31 @@ for (std::size_t offset : patscan::find_all(data, size, sig)) {
 }
 ```
 
+## patscan
+
+`patscan` puts the library on the command line. It prints the file, the offset and the matched bytes; on a terminal, concrete pattern bytes are green, bytes under a wildcard yellow and context bytes dim.
+
+```console
+$ patscan --all -C 4 "48 8B ?? E8 ?? ?? ?? ?? 85 C0" sample.bin
+sample.bin  0x00000010  C7 EC 11 36 48 8B C4 E8 12 34 56 78 85 C0 CD F2 17 3C
+sample.bin  0x000000a0  97 BC E1 06 48 8B 05 E8 AA BB CC DD 85 C0 9D C2 E7 0C
+```
+
+```text
+patscan [--all|-a] [--context|-C N] [--color auto|always|never] <pattern> <file>...
+```
+
+| Flag | Effect |
+|---|---|
+| `--all`, `-a` | Report every match instead of the first one in each file. |
+| `--context N`, `-C N` | Also show N bytes before and after each match. |
+| `--color WHEN` | `auto` (default) colors output only on a terminal; `always` and `never` force it. Setting `NO_COLOR` turns colors off. |
+
+Exit status is `0` if anything matched, `1` if nothing did, and `2` for an invalid pattern or an unreadable file, so it works in scripts: `patscan "$SIG" game.exe || echo "signature broke after the update"`.
+
 ## Install
 
-It is one header. Copy [`include/pattern_scan.hpp`](include/pattern_scan.hpp) into your project, download it from the [latest release](https://github.com/td185721/pattern-scan/releases/latest), or use CMake:
+It is one header. Copy [`include/pattern_scan.hpp`](include/pattern_scan.hpp) into your project, download it, or a prebuilt `patscan`, from the [latest release](https://github.com/td185721/pattern-scan/releases/latest), or use CMake:
 
 ```cmake
 include(FetchContent)
@@ -86,6 +113,12 @@ namespace patscan {
 }
 ```
 
+## How it works
+
+<p align="center">
+  <img src="docs/how-it-works.svg" width="100%" alt="Animated walk-through of the search: memchr finds candidates, a second-byte check rejects one, a full compare rejects another, and the third matches">
+</p>
+
 ## Performance
 
 `bench/bench.cpp` scans a 256 MiB buffer whose only match is planted at the very end, and compares against the byte-by-byte scanner this library used before (best of five runs, MSVC `/O2`, AMD Ryzen 9 7900X):
@@ -105,7 +138,7 @@ cmake --build build --config Release --target bench
 
 ## Testing
 
-`ctest` runs the unit tests in [`tests/test_pattern_scan.cpp`](tests/test_pattern_scan.cpp), which cover parsing, edge cases (empty input, a pattern longer than the data, a null pointer, a match at the very end) and the randomized comparison with the reference scanner. It also runs the demo. CI runs everything on Windows (MSVC), Linux (GCC) and macOS (Clang), and cross-builds with MinGW-w64.
+`ctest` runs the unit tests in [`tests/test_pattern_scan.cpp`](tests/test_pattern_scan.cpp), which cover parsing, edge cases (empty input, a pattern longer than the data, a null pointer, a match at the very end) and the randomized comparison with the reference scanner. It also runs the demo and seven golden-file tests of `patscan`, covering output, colors and exit codes. CI runs everything on Windows (MSVC), Linux (GCC) and macOS (Clang), and cross-builds with MinGW-w64.
 
 ## Scope
 
